@@ -11,7 +11,7 @@ class Deck:
     def __init__(self):
         # deck initialization
         self.deck = []
-        self.initializeDeck()
+        self.resetDeck()
     
     # initializes the deck of cards to starting state
     def initializeDeck(self):
@@ -34,12 +34,14 @@ class Deck:
         # clears deck first then runs initializeDeck()
         self.deck.clear()
         self.initializeDeck()
+        self.fisherYates_shuffle(self.deck)
 
-    # randomly deal a card from the deck 
+    # deal a card from the shuffed deck 
     def dealCard(self):
-        # pops and returns a random card
-        randomCard = self.deck.pop(random.randrange(len(self.deck)))
-        return randomCard  
+        # pops and returns a card
+        if not self.deck:
+            raise IndexError("Deck is empty.")
+        return self.deck.pop()
 
     ### above is refactored code from m1 for OOP
     
