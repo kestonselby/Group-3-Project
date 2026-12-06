@@ -1,3 +1,19 @@
+# Local multiplayer test
+# 1. Open three terminal sessions on the same computer. Separate windows,
+#    tabs, or split panes all work.
+# 2. From the project folder, start the server with `python gameplay_server.py`.
+#    Use `python3` on macOS/Linux or `py` on Windows if needed.
+# 3. Connect both test clients to 127.0.0.1 on port 5000.
+#    Use `nc 127.0.0.1 5000` or `ncat 127.0.0.1 5000` if installed.
+#    Send one JSON request per line and keep both connections open.
+# 4. Host: send {"action":"JOIN"}, then {"action":"SET_PLAYERS","count":2}.
+#    Guest: send {"action":"JOIN"} and check that you receive seat 2.
+# 5. Host: send {"action":"START"}. Both clients: send {"action":"STATE"}.
+#    Each should see its own hand, the same dealer upcard, and active seat 1.
+# 6. Send {"action":"HIT"} from the guest first and confirm it is rejected.
+#    Send HIT from the host with a score below 21, then send STATE to confirm
+#    that exactly one card was added to the host's hand.
+
 import json
 import socketserver
 import threading
