@@ -83,14 +83,14 @@ changed and how you tested it.
 |---------|-----------------|-------------|
 | Rayan   |    ChatGPT      | AI was used for programming concept explanations (argparse and file i/o), implementation planning, and help identifying logic errors. |
 | Zay Ya  |    Gemini       | AI was used to diagnose errors and investigate possible solutions to a plan.  |
-| Keston  |   ChatGPT            | AI was used for explaining File I/O and identify errors in my code for it and explaining why.            |
+| Keston  |   ChatGPT       | AI was used for explaining File I/O and identify errors in my code for it and explaining why.            |
 | <name>  |                 |             |
 
 ### Milestone 3 - Final Product (AI-assisted coding allowed)
 
 | Student | AI tool(s) used | Used it for | Generated code? Where, and how you verified it |
 |---------|-----------------|-------------|-----------------------------------------------|
-| <name>  |                 |             |                                               |
+| Rayan   |  ChatGPT        | AI was used for implementation planning, identifying bugs, and generated the base gameplay_server.py          |  generated code in gameplay_server.py. verified by running the gameplay server and ensuring two clients stay connected, report the correct active seat and each have their own hand.                                              |
 | <name>  |                 |             |                                               |
 | <name>  |                 |             |                                               |
 | <name>  |                 |             |                                               |
