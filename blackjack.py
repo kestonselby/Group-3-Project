@@ -1,6 +1,7 @@
 import argparse
 from Deck import Deck
 from Hand import Hand
+from practice_hint import find_draws_to_21 
 
 import tkinter as tk
 from tui import BlackjackUI
@@ -68,7 +69,8 @@ def main():
         print("\n1. Start Game")
         print("2. View Arguments")
         print("3. View Game History")  
-        print("4. Exit")
+        print("4. Practice Hint")
+        print("5. Exit")
         choice = input("Enter choice: ")
 
         match choice:
@@ -100,6 +102,29 @@ def main():
                  if args.history:
                         display_game_history()
             case "4":
+                practice_deck = Deck()
+
+                starting_cards = []
+                for i in range(2):
+                    card = practice_deck.dealCard()
+                    starting_cards.append(card)
+                print(f"Starting hand: {starting_cards}")
+
+                card_pool = []
+                for i in range(5):
+                    card = practice_deck.dealCard()
+                    card_pool.append(card)
+                print(f"Card pool: {card_pool}")
+
+                result = find_draws_to_21(starting_cards, card_pool)
+
+                if result is None:
+                    print("No sequence reaches 21 within 3 draws.")
+                elif result == []:
+                    print("The starting hand is already at 21.")
+                else:
+                    print("Draw to reach 21:", " → ".join(result))
+            case "5":
                 break
 
 if __name__ == '__main__':

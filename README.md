@@ -34,6 +34,12 @@ python main.py
 (server, client, engine, storage), and a short **Big-O note** for the algorithm your team
 implemented - what it does, its complexity, and why that is fast enough here.>
 
+### Practice Hint — Backtracking Algorithm (Rayan)
+
+The hint tries unused cards from a practice pool to reach exactly 21. It undoes each draw after exploring that branch and stops when it finds a solution, busts, or reaches the draw limit.
+
+**Big-O** — For `n` candidate cards, `k` allowed draws, and `h` starting cards, worst-case time is `O((h + k) * n^k)`, including hand scoring. Extra space is `O(h + k)`. The menu uses five candidates and allows up to three draws.
+
 ## Required Files
 
 | File | What it is |
