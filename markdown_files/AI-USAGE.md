@@ -92,5 +92,5 @@ changed and how you tested it.
 |---------|-----------------|-------------|-----------------------------------------------|
 | Rayan   |  ChatGPT        | AI was used for implementation planning, identifying bugs, and generated the base gameplay_server.py          |  generated code in gameplay_server.py. verified by running the gameplay server and ensuring two clients stay connected, report the correct active seat and each have their own hand.                                              |
 | Zay Ya  |  Gemini         | AI used to plan multiplayer structure, generate multiplayer template for reference, identifying bugs and explaining code made by others | generated code in gameplay_client.py, verified by running the test script and testing with code from tui.py |
-| <name>  |                 |             |                                               |
+| Jerome  | Claude | Feature planning, code generation, concept explanations, and debugging  |  Generated code for Hand.py, score_odds.py, odds_network.py, gameplay_server.py, and tui.py. Tested by running Hand.py tests, sending ODDS requests, and using the Show Odds button with the server on and off  |
 | <name>  |                 |             |                                               |
