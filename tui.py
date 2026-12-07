@@ -3,8 +3,14 @@ import sys
 from Deck import Deck
 from Hand import Hand, save_hands, load_hands
 
+import queue
+import threading
+from gameplay_client import GameplayClient
+
 class BlackjackUI:
     def __init__(self, root, args):
+
+        # GAMEPLAY CODE
         self.root = root
         self.root.title("Group 3 - Blackjack")
         self.root.geometry("800x530") # Window size
@@ -33,18 +39,20 @@ class BlackjackUI:
         self.hit_btn.grid_remove()
         self.stand_btn.grid_remove()
         self.split_btn.grid_remove() # nyi
-        self.save_btn.pack_forget() # prevent saving of nothing
-        self.save_frame.config(bg=self.bgcolour)
+        self.save_btn.grid_remove() # prevent saving of nothing
 
         # if save parameter passed, attempt to load save
         if self.save_slot:
             self.load_game(self.save_slot)
 
 
-    #  considering fully importing the menu here as well, right now its just the game menu
-    def menu(self):
-
-        pass
+        # MULTIPLAYER CODE
+        self.multiplayer = False
+        self.client = None
+        self.seat = None
+        self.state_queue = queue.Queue()
+        self.stop_event = threading.Event()
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close) # runs closing code to properly shut connections before exiting
 
 
     def setup_game(self):
@@ -52,7 +60,6 @@ class BlackjackUI:
         self.dealer_frame = tk.Frame(self.root, bg=self.bgcolour)
         self.dealer_frame.pack(pady=20)
         # pack() stacks elements vertically
-        # padx pady is margin equivalent of html
 
         # label is for text elements
         tk.Label(self.dealer_frame, text="Dealer's Hand", bg=self.bgcolour, fg="white", font=("Arial", 14, "bold")).pack()
@@ -65,11 +72,9 @@ class BlackjackUI:
         self.dealer_score_label = tk.Label(self.dealer_frame, text="Score: 0", bg=self.bgcolour, fg="white", font=("Arial", 12))
         self.dealer_score_label.pack()
 
-
         # MIDDLE SECTION (to display game messages)
         self.status_label = tk.Label(self.root, text="Play Blackjack!", bg=self.bgcolour, fg="black", font=("Arial", 16, "bold"))
         self.status_label.pack(pady=30)
-
 
         # BOTTOM SECTION 1 (player cards)
         self.player_frame = tk.Frame(self.root, bg=self.bgcolour)
@@ -102,14 +107,14 @@ class BlackjackUI:
 
         self.deal_btn = tk.Button(self.button_frame, text="New Game", command=self.handle_newgame, width=15, font=("Arial", 12))
         self.deal_btn.grid(row=0, column=3, padx=10)
-
         
-        # The SAVE Layer
-        self.save_frame = tk.Frame(self.root, bg="#FB9B45", bd=0)
-        self.save_frame.pack(pady=25)
-        self.save_btn = tk.Button(self.save_frame, text="🟄 SAVE", command=self.handle_save, width=7, height=2, font=("OCR A", 20, "bold"), fg="#FB9B45", bg="black", bd=0, relief="flat")
-        self.save_btn.pack(padx=3, pady=3)
+        # save button
+        self.save_btn = tk.Button(self.button_frame, text="Save", command=self.handle_save, width=10, font=("Arial", 12))
+        self.save_btn.grid(row=0, column=4, padx=10)
 
+        # enable multiplayer mode
+        self.mp_btn = tk.Button(self.button_frame, text="Multiplayer", command=self.start_multiplayer, width=12, font=("Arial", 12))
+        self.mp_btn.grid(row=0, column=5, padx=10)
 
 
     def update_hand_labels(self):
@@ -119,6 +124,8 @@ class BlackjackUI:
         if self.game_over or not self.hole_card:
             self.dealer_cards_label.config(text=", ".join(self.dealer_hand.cards) if self.dealer_hand.cards else "[no cards]")
             self.dealer_score_label.config(text=f"Score: {self.dealer_hand.score_display()}", fg="red" if self.dealer_hand.is_bust() else "white")
+
+        # else code runs only when hole card rules are active
         else:
             self.dealer_cards_label.config(text=f"[? ?], {self.dealer_hand.cards[1]}" if self.dealer_hand.cards else "[no cards]")
             self.dealer_score_label.config(text=f"Score: {self.dealer_hand.score_display(self.hole_card)}", fg="red" if self.dealer_hand.is_bust() else "white")
@@ -132,8 +139,7 @@ class BlackjackUI:
         self.stand_btn.config(state="disabled")
         self.deal_btn.grid()
 
-        self.save_btn.pack_forget() # prevent saving of done game
-        self.save_frame.config(bg=self.bgcolour)
+        self.save_btn.grid_remove() # prevent saving of done game
         
 
         if self.message_timer is not None:
@@ -143,11 +149,23 @@ class BlackjackUI:
     def handle_newgame(self):
         # button action for new game
 
+        # handle multiplayer first so things dont break
+        if self.multiplayer:
+            resp = self.client.send_action({"action": "START"})
+            if not resp.get("ok"):
+                self.status_label.config(text=resp.get("error", "Cannot start yet."))
+            return
+
+        # if multiplayer was not chosen, disable multiplayer entirely (by just hiding the button)
+        self.mp_btn.grid_remove()
+
         # remove the newgame button until game has ended
         self.deal_btn.grid_remove()
 
         self.status_label.config(text="Game Started!")
-        self.message_timer = self.root.after(1000, self.clear_message) # clears text 1 second after start
+        if self.message_timer is not None:
+            self.root.after_cancel(self.message_timer)
+        self.message_timer = self.root.after(1000, self.clear_message)
     
         # Create a fresh deck and empty hands
         self.deck.resetDeck()
@@ -173,24 +191,30 @@ class BlackjackUI:
         else:
             self.status_label.config(text="Game started! Hit or Stand.")
 
-
-        # show the player action buttons
-        self.hit_btn.grid()
-        self.stand_btn.grid()
-        # self.split_btn.grid()
-
-        self.save_btn.pack(padx=3, pady=3)
-        self.save_frame.config(bg="#FB9B45")
+            # fixed unintended indentation error that I don't think affected much -zay
+            # show the player action buttons
+            self.hit_btn.grid()
+            self.stand_btn.grid()
+            # self.split_btn.grid()
+            self.save_btn.grid()
 
 
 
     def handle_hit(self):
         # button action for hit
 
+        # handle multiplayer first so things dont break
+        if self.multiplayer:
+            resp = self.client.send_action({"action": "HIT"}) # send hit request
+            if not resp.get("ok"): # handle any error
+                self.status_label.config(text=resp.get("error", "Hit failed."))
+            return # force return so remaining code doesnt run
+
         if self.game_over:
             return
         
         self.status_label.config(text="Player hits")
+
         if self.message_timer is not None: # if there is an existing timer
             self.root.after_cancel(self.message_timer) # cancel previous 1s timer
         self.message_timer = self.root.after(1000, self.clear_message) # make new 1s timer
@@ -210,9 +234,21 @@ class BlackjackUI:
         # automatic stand after reaching blackjack
         if self.player_hand.is_blackjack():
             self.handle_stand()
+
+        # edge case: reaching 21 after hit does not auto stand
+        if self.player_hand.score() == 21:
+            self.handle_stand()
         
     def handle_stand(self):
         # button action for stand/pass
+
+        # handle multiplayer first
+        if self.multiplayer:
+            resp = self.client.send_action({"action": "STAND"})
+            if not resp.get("ok"):
+                self.status_label.config(text=resp.get("error", "Stand failed."))
+            return
+
         if self.game_over:
             return
 
@@ -231,13 +267,14 @@ class BlackjackUI:
         else:
             self.finish_game("Tie game!")
 
-        # again, disable action buttons
-        self.hit_btn.grid()
-        self.stand_btn.grid()
-        # self.split_btn.grid()
+        ## why did I do this when finish game handles disabling the buttons anyways - zay
+        # # again, disable action buttons
+        # self.hit_btn.grid()
+        # self.stand_btn.grid()
+        # # self.split_btn.grid()
 
-        # re-show the new game button
-        self.deal_btn.grid()
+        # # re-show the new game button
+        # self.deal_btn.grid()
 
 
     def handle_split(self):
@@ -263,7 +300,7 @@ class BlackjackUI:
             if self.message_timer:
                 self.root.after_cancel(self.message_timer)
             self.message_timer = self.root.after(2000, self.clear_message)
-    pass
+
 
     def load_game(self, slot):
         # call load code
@@ -282,8 +319,7 @@ class BlackjackUI:
             self.hit_btn.grid()
             self.stand_btn.grid()
 
-            self.save_btn.pack(padx=3, pady=3)
-            self.save_frame.config(bg="#FB9B45")
+            self.save_btn.grid()
 
              # re hide new game button
             self.deal_btn.grid_remove()
@@ -295,8 +331,125 @@ class BlackjackUI:
             self.status_label.config(text="Save invalid.")
 
 
-# lets you run python tui.py directly
+    # MULTIPLAYER CODE FUNCTIONS
+
+    def start_multiplayer(self):
+        self.client = GameplayClient()
+
+        # check if server is active. if not, return immediately to avoid more errors.
+        try:
+            self.client.connect()
+        except OSError as e:
+            self.status_label.config(text=f"Server Offline")
+            print(f"{e}")
+            return
+
+        # attempt to join server
+        join_resp = self.client.send_action({"action": "JOIN"})
+        if not join_resp.get("ok"):
+            self.status_label.config(text=join_resp.get("error", "Could not join."))
+            self.client.close()
+            return
+
+        # set multiplayer flags, remove multiplayer button
+        self.multiplayer = True
+        self.seat = join_resp["seat"]
+        self.is_host = join_resp["is_host"]
+        self.mp_btn.grid_remove()
+
+        # host (Player 1) opens the lobby for 2 players, currently hardcoded 2p, need to set one more flag before launching maybe
+        if self.is_host:
+            self.client.send_action({"action": "SET_PLAYERS", "count": 2})
+            self.status_label.config(text="Seat 1: Waiting for Player 2...")
+        else:
+            self.deal_btn.grid_remove() # hide game start button for player 2
+            self.status_label.config(text="Seat 2: Waiting for Host to start...")
+        self.stop_event.clear()
+        threading.Thread(target=self.poll_server_loop, daemon=True).start()
+        # daemon thread to keep asking the server for STATE, prevents weird behaviour on unexpected connection loss because otherwise poll_server will just keep running and stop it from closing
+
+        self.process_server_updates()
+
+    def poll_server_loop(self):
+        while not self.stop_event.is_set():
+            state = self.client.send_action({"action": "STATE"})
+            self.state_queue.put(state)
+            self.stop_event.wait(0.5)
+
+    # the below two functions were (mostly) written by AI, no issues so far from my testing
+    # confines server action requests into a queue as calling tkinter functions directly can cause errors when multiple requests arrive at the same time
+    def process_server_updates(self):
+        while not self.state_queue.empty():
+            state = self.state_queue.get_nowait()
+            self.apply_server_state(state)
+
+        if self.multiplayer and not self.stop_event.is_set():
+            self.root.after(100, self.process_server_updates) # recursive condition to manage queue
+
+
+    def apply_server_state(self, state):
+        # handle unexpected connection loss
+        if not state.get("ok"):
+            self.status_label.config(text=state.get("error", "Connection error"))
+            return
+
+        # get phase state to determine if in play or waiting for players
+        phase = state.get("phase")
+
+        # initial phase for players to join, currently hardcoded to 2 players
+        if phase == "lobby":
+            joined = state.get("joined_players", 0)
+            target = state.get("target_players")
+
+            if self.is_host and state.get("can_start"):
+                self.status_label.config(text="Player 2 joined! Click New Game to start.")
+                self.deal_btn.grid()
+
+            elif self.is_host:
+                self.status_label.config(text=f"Lobby ({joined}/{target}): Waiting for Player 2...")
+
+        # gameplay phase
+        elif phase == "playing":
+            # hide and show relevant buttons
+            self.deal_btn.grid_remove()
+            self.hit_btn.grid()
+            self.stand_btn.grid()
+
+            # get card details from server and display them
+            cards = state.get("player_cards", [])
+            visible_card = state.get("dealer_visible_card", "")
+            self.player_cards_label.config(text=", ".join(cards))
+            self.player_score_label.config(text=f"Score: {state.get('player_score', 0)}")
+            self.dealer_cards_label.config(text=f"[? ?], {visible_card}")
+            
+            if visible_card: # precaution to handle unexpecteds situations where visible_card does not have anything in it, i.e. when dealer does not have cards in hand.
+                visible_score = Deck.CARD_VALUES[visible_card.split()[0]]
+                self.dealer_score_label.config(text=f"Score: {visible_score}")
+
+            # check if it is the current player's turn and enable/disable button actions
+            my_turn = state.get("active_seat") == self.seat
+            btn_state = "normal" if my_turn else "disabled"
+            self.hit_btn.config(state=btn_state)
+            self.stand_btn.config(state=btn_state)
+            self.status_label.config(text="Your turn!" if my_turn else f"Waiting for Player {state.get('active_seat')}...")
+
+    # properly close the server connection: stop the running daemon thread, close connections and then delete the tkinter window
+    def on_close(self):
+        self.stop_event.set()
+        if self.client:
+            self.client.close()
+        self.root.destroy()
+
+# lets you run python tui.py directly for debugging purposes
+# intended starting point is blackjack.py
 if __name__ == "__main__":
+    from types import SimpleNamespace # intended to test tui.py directly for debug only
     root = tk.Tk()
-    app = BlackjackUI(root, show_soft="--show-soft" in sys.argv)
+    default_args = SimpleNamespace(
+        show_soft="--show-soft" in sys.argv,
+        hole_card="--hole-card" in sys.argv,
+        load_save=None,
+    )
+
+    app = BlackjackUI(root, default_args)
     root.mainloop()

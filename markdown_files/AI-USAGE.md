@@ -91,6 +91,6 @@ changed and how you tested it.
 | Student | AI tool(s) used | Used it for | Generated code? Where, and how you verified it |
 |---------|-----------------|-------------|-----------------------------------------------|
 | Rayan   |  ChatGPT        | AI was used for implementation planning, identifying bugs, and generated the base gameplay_server.py          |  generated code in gameplay_server.py. verified by running the gameplay server and ensuring two clients stay connected, report the correct active seat and each have their own hand.                                              |
-| <name>  |                 |             |                                               |
+| Zay Ya  |  Gemini         | AI used to plan multiplayer structure, generate multiplayer template for reference, identifying bugs and explaining code made by others | generated code in gameplay_client.py, verified by running the test script and testing with code from tui.py |
 | <name>  |                 |             |                                               |
 | <name>  |                 |             |                                               |
