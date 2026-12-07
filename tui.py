@@ -119,7 +119,12 @@ class BlackjackUI:
 
     def update_hand_labels(self):
         self.player_cards_label.config(text=", ".join(self.player_hand.cards) if self.player_hand.cards else "[no cards]")
-        self.player_score_label.config(text=f"Score: {self.player_hand.score_display()}", fg="red" if self.player_hand.is_bust() else "lightgray")
+        
+        # Display the player's score with a breakdown of each card's value
+        score_text = f"Score: {self.player_hand.score_display()}"
+        if self.player_hand.cards:
+            score_text += f"   ({self.player_hand.score_breakdown()})"
+        self.player_score_label.config(text=score_text, fg="red" if self.player_hand.is_bust() else "lightgray")
 
         if self.game_over or not self.hole_card:
             self.dealer_cards_label.config(text=", ".join(self.dealer_hand.cards) if self.dealer_hand.cards else "[no cards]")
