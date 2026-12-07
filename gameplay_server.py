@@ -21,6 +21,8 @@ import threading
 from Deck import Deck
 from Hand import Hand
 
+from odds_network import handle_odds_request
+
 
 HOST = "127.0.0.1"
 PORT = 5000
@@ -67,6 +69,9 @@ class GameplayHandler(socketserver.StreamRequestHandler):
     def dispatch(self, request):
         action = request.get("action")
         state = self.server.game_state
+
+        if action == "ODDS":
+            return handle_odds_request(request)
 
         with state.lock:
             joined = state.players.get(self.seat) is self
