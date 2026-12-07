@@ -2,6 +2,7 @@ import json
 from Deck import Deck
 
 
+
 class Hand:
     # Creates a new hand for a player or dealer
     def __init__(self, owner, show_soft=False):
@@ -37,7 +38,7 @@ class Hand:
 
     def is_blackjack(self):
         return len(self.cards) == 2 and self.score() == 21
-        
+
     def card_values(self):
         values = []
         aces = []  # Stack of Aces still counted as 11
