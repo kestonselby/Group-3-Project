@@ -554,6 +554,37 @@ class BlackjackUI:
        
         response = get_leaderboard(10)
 
+        if response.get("status") != "success":
+            messagebox.showerror(
+                "History Server",
+                response.get("message", "Could not load leaderboard.")
+            )
+            return 
+
+        leaderboard = response.get("leaderboard", [])
+
+        if not leaderboard:
+            messagebox.showinfo(
+                "Leaderboard",
+                "No completed games have been submitted yet."
+            )
+            return 
+
+        display_text = "SHARED BLACKJACK LEADERBOARD\n\n"
+
+        for position, record in enumerate(leaderboard, start=1):
+            display_text += (
+                str(position) + ". "
+                + record.get("player_name", "Player")
+                + " - Score: "
+                + str(record.get("player_score", 0))
+                + " - "
+                + record.get("result", "Unknown result")
+                + "\n"
+            ) 
+
+        messagebox.showinfo("Leaderboard", display_text)
+
 
 
 
