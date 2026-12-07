@@ -79,4 +79,4 @@ Worked example:
 | Rayan   | ff7c98e        | abfd4be            | abfd4be | abfd4be     |
 | Jerome  | f8e315e        | bc00b3c            | bc00b3c | f8e315e     |
 | Keston  | ea1d079        | db0af3             | f49aee5 | 5927153     |
-| <name>  |                |                    |         |             |
+| Zay Ya  | 521bc0a        | d1a6a84            | d1a6a84 | 521bc0a     |
