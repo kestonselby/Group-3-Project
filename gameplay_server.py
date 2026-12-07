@@ -41,6 +41,7 @@ class GameplayState:
         self.player_hands = {}
         self.dealer_hand = None
         self.active_seat = None
+        self.results = {}
 
 # class to handle one client's connection from connection time until disconnect
 class GameplayHandler(socketserver.StreamRequestHandler):
@@ -64,6 +65,38 @@ class GameplayHandler(socketserver.StreamRequestHandler):
                 self.wfile.write(response_line.encode("utf-8"))
         finally:
             self.disconnect()
+
+    def advance_turn(self, state):
+        seats = sorted(state.player_hands)
+        next_seats = [s for s in seats if s > state.active_seat]
+
+        if next_seats:
+            state.active_seat = next_seats[0]
+            return
+
+        # All players finished -> dealer draws to 17
+        while state.dealer_hand.score() < 17:
+            state.dealer_hand.add_card(state.deck.dealCard())
+
+        dealer_score = state.dealer_hand.score()
+        dealer_bust = state.dealer_hand.is_bust()
+        state.results = {}
+
+        for seat, hand in state.player_hands.items():
+            p_score = hand.score()
+            if hand.is_bust():
+                state.results[seat] = "You busted! Dealer wins."
+            elif dealer_bust:
+                state.results[seat] = "Dealer busted! You win!"
+            elif p_score > dealer_score:
+                state.results[seat] = "You win!"
+            elif p_score < dealer_score:
+                state.results[seat] = "Dealer wins!"
+            else:
+                state.results[seat] = "Tie game!"
+
+        state.active_seat = None
+        state.phase = "finished"
 
     # routes request to its action and returns the associated reply
     def dispatch(self, request):
@@ -119,12 +152,24 @@ class GameplayHandler(socketserver.StreamRequestHandler):
                 hand.add_card(card)
                 score = hand.score()
 
+                if score >= 21:
+                    self.advance_turn(state)
+
                 return {
                     "ok": True,
                     "drawn_card": card,
                     "player_score": score,
                     "busted": score > 21,
                 }
+
+            if action == "STAND":
+                if state.phase != "playing":
+                    return {"ok": False, "error": "No round is in progress."}
+                if self.seat != state.active_seat:
+                    return {"ok": False, "error": "It isn't your turn."}
+
+                self.advance_turn(state)
+                return {"ok": True}
 
             # lets host choose to play against a second opponent or just the dealer (single player / two player)
             if action == "SET_PLAYERS":
@@ -141,7 +186,7 @@ class GameplayHandler(socketserver.StreamRequestHandler):
 
             can_start = (
                 self.seat == 1
-                and state.phase == "lobby"
+                and state.phase in ("lobby", "finished")
                 and state.target_players is not None
                 and len(state.players) == state.target_players
             )
@@ -162,6 +207,13 @@ class GameplayHandler(socketserver.StreamRequestHandler):
                     response["player_score"] = player_hand.score()
                     response["dealer_visible_card"] = state.dealer_hand.cards[0]
                     response["active_seat"] = state.active_seat
+                elif state.phase == "finished":
+                    player_hand = state.player_hands[self.seat]
+                    response["player_cards"] = player_hand.cards.copy()
+                    response["player_score"] = player_hand.score()
+                    response["dealer_cards"] = state.dealer_hand.cards.copy()
+                    response["dealer_score"] = state.dealer_hand.score()
+                    response["result"] = state.results.get(self.seat, "Round over.")
 
                 return response
 

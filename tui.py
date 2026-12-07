@@ -6,6 +6,7 @@ from Hand import Hand, save_hands, load_hands
 import queue
 import threading
 from gameplay_client import GameplayClient
+from dealer_advisor import format_bust_hint
 
 import odds_network
 from odds_network import request_odds
@@ -80,6 +81,10 @@ class BlackjackUI:
         # label for dealer's score
         self.dealer_score_label = tk.Label(self.dealer_frame, text="Score: 0", bg=self.bgcolour, fg="white", font=("Arial", 12))
         self.dealer_score_label.pack()
+
+        # label for algorithm
+        self.dealer_hint_label = tk.Label(self.dealer_frame, text="", bg=self.bgcolour, fg="yellow", font=("Arial", 11))
+        self.dealer_hint_label.pack(pady=2)
 
         # MIDDLE SECTION (to display game messages)
         self.status_label = tk.Label(self.root, text="Play Blackjack!", bg=self.bgcolour, fg="black", font=("Arial", 16, "bold"))
@@ -160,9 +165,16 @@ class BlackjackUI:
 
         # else code runs only when hole card rules are active
         else:
-            self.dealer_cards_label.config(text=f"[? ?], {self.dealer_hand.cards[1]}" if self.dealer_hand.cards else "[no cards]")
-            self.dealer_score_label.config(text=f"Score: {self.dealer_hand.score_display(self.hole_card)}", fg="red" if self.dealer_hand.is_bust() else "white")
+            visible_card = self.dealer_hand.cards[1] if self.dealer_hand.cards else ""
+            self.dealer_cards_label.config(text=f"[? ?], {visible_card}" if visible_card else "[no cards]")
+            visible_score = Deck.CARD_VALUES[visible_card.split()[0]] if visible_card else 0
+            self.dealer_score_label.config(text=f"Score: {visible_score}", fg="white")
 
+        if not self.game_over and self.dealer_hand.cards:
+            visible = [self.dealer_hand.cards[1]] if self.hole_card else self.dealer_hand.cards
+            self.dealer_hint_label.config(text=format_bust_hint(visible))
+        else:
+            self.dealer_hint_label.config(text="")
 
     def finish_game(self, message):
         self.game_over = True
@@ -515,6 +527,7 @@ class BlackjackUI:
             if visible_card: # precaution to handle unexpecteds situations where visible_card does not have anything in it, i.e. when dealer does not have cards in hand.
                 visible_score = Deck.CARD_VALUES[visible_card.split()[0]]
                 self.dealer_score_label.config(text=f"Score: {visible_score}")
+                self.dealer_hint_label.config(text=format_bust_hint(visible_card))
 
             # check if it is the current player's turn and enable/disable button actions
             my_turn = state.get("active_seat") == self.seat
@@ -522,6 +535,20 @@ class BlackjackUI:
             self.hit_btn.config(state=btn_state)
             self.stand_btn.config(state=btn_state)
             self.status_label.config(text="Your turn!" if my_turn else f"Waiting for Player {state.get('active_seat')}...")
+
+        elif phase == "finished":
+            self.hit_btn.config(state="disabled")
+            self.stand_btn.config(state="disabled")
+            self.dealer_hint_label.config(text="")
+
+            self.player_cards_label.config(text=", ".join(state.get("player_cards", [])))
+            self.player_score_label.config(text=f"Score: {state.get('player_score', 0)}")
+            self.dealer_cards_label.config(text=", ".join(state.get("dealer_cards", [])))
+            self.dealer_score_label.config(text=f"Score: {state.get('dealer_score', 0)}")
+            self.status_label.config(text=state.get("result", "Round over."))
+
+            if self.is_host and state.get("can_start"):
+                self.deal_btn.grid()
 
     # properly close the server connection: stop the running daemon thread, close connections and then delete the tkinter window
     def on_close(self):
