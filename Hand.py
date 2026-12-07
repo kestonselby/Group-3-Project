@@ -37,23 +37,50 @@ class Hand:
 
     def is_blackjack(self):
         return len(self.cards) == 2 and self.score() == 21
+        
+    def card_values(self):
+        values = []
+        aces = []  # Stack of Aces still counted as 11
+        total = 0
+
+        for card in self.cards:
+            rank = card.split()[0]
+            values.append(Deck.CARD_VALUES[rank])
+            total += values[-1]
+
+            if rank == "A":
+                aces.append(len(values) - 1)
+
+            # Pop Aces from the stack and reduce their value to 1 if over 21
+            while total > 21 and aces:
+                position = aces.pop()
+                values[position] = 1  
+                total -= 10
+
+        return values, total, aces
+
+    def is_soft(self):
+        values, total, aces = self.card_values()
+        return len(aces) > 0
+
+    def score_breakdown(self):
+        values, total, aces = self.card_values()
+        parts = []
+
+        for card, value in zip(self.cards, values):
+            rank = card.split()[0]
+            if rank.isdigit():
+                parts.append(rank)
+            else:
+                parts.append(f"{rank}={value}")
+
+        return " + ".join(parts)
 
     # Displays 6/16 for A+5 only when --show-soft was enabled
-    def score_display(self, hole_card_status=False):
+    def score_display(self):
         total = self.score()
         aces = sum(card.split()[0] == "A" for card in self.cards)
         raw_total = sum(Deck.CARD_VALUES[card.split()[0]] for card in self.cards)
-
-        if hole_card_status:
-            hole_card = self.cards[0].split()[0]
-            if hole_card == 'A':
-                total -= 11
-                aces -= 1
-            elif hole_card in ["J", "Q", "K", "A"]:
-                total -= 10
-            else:
-                total -= int(hole_card)
-
 
         # At least one Ace is still counted as 11
         has_soft_ace = aces > 0 and (raw_total - total) < 10 * aces
@@ -128,7 +155,13 @@ if __name__ == "__main__":
     hand4.add_card("A clubs")
     hand4.add_card("9 diamonds")
 
-    print(hand4.show()) 
+    print(hand4.show())
     assert hand4.score() == 12
 
     print("Part B and D tests passed!")
+
+    # NEW (Jerome - M3): Ace stack tests
+    assert hand1.score_breakdown() == "A=11 + A=1 + 9" and hand1.is_soft()
+    assert hand2.score_breakdown() == "K=10 + 6 + A=1" and not hand2.is_soft()
+    assert hand4.card_values() == ([1, 1, 1, 9], 12, [])
+    print("Ace stack tests passed!")

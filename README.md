@@ -40,6 +40,12 @@ The hint tries unused cards from a practice pool to reach exactly 21. It undoes 
 
 **Big-O** — For `n` candidate cards, `k` allowed draws, and `h` starting cards, worst-case time is `O((h + k) * n^k)`, including hand scoring. Extra space is `O(h + k)`. The menu uses five candidates and allows up to three draws.
 
+### Big-O: bust odds(Jerome)
+The algorithm calculates the chance of busting within 1-3 hits and uses memoization to avoid repeated calculation.
+
+Big-O - for n unseen, S subproblems, and R card ranks, time complexity is O(n + S * R). The probablity calculation uses O(S + R) extra space. Without memoization, time complexity is O(R^k) for k hits.
+
+
 ## Required Files
 
 | File | What it is |

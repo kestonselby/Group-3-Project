@@ -7,13 +7,17 @@ import queue
 import threading
 from gameplay_client import GameplayClient
 
+import odds_network
+from odds_network import request_odds
+import odds_network
+
 class BlackjackUI:
     def __init__(self, root, args):
 
         # GAMEPLAY CODE
         self.root = root
         self.root.title("Group 3 - Blackjack")
-        self.root.geometry("800x530") # Window size
+        self.root.geometry("800x620") # Window size
 
         self.bgcolour = "#2b7a38" # global background colour variable
 
@@ -31,6 +35,7 @@ class BlackjackUI:
 
         # this variable is specifically to track the 1s timer status so it doesnt overlap
         self.message_timer = None
+        self.odds_queue = queue.Queue()
 
         # create window
         self.setup_game()
@@ -88,6 +93,12 @@ class BlackjackUI:
         self.player_score_label = tk.Label(self.player_frame, text="Score: 0", bg=self.bgcolour, fg="lightgray", font=("Arial", 12))
         self.player_score_label.pack()
 
+        self.odds_btn = tk.Button(self.player_frame, text="Show odds", command=self.handle_odds, font=("Arial", 10))
+        self.odds_btn.pack(pady=(8, 0))
+        self.odds_label = tk.Label(self.player_frame, text = "", bg= self.bgcolour, fg = "yellow", font = ("Arial", 12, "italic"))
+        self.odds_label.pack()
+        
+
 
         # BOTTOM SECTION 2 (player buttons)
         # Frame to hold buttons side-by-side
@@ -125,6 +136,8 @@ class BlackjackUI:
         if self.player_hand.cards:
             score_text += f"   ({self.player_hand.score_breakdown()})"
         self.player_score_label.config(text=score_text, fg="red" if self.player_hand.is_bust() else "lightgray")
+        self.odds_label.config(text="")
+        self.odds_btn.config(state="disabled" if self.game_over else "normal")
 
         if self.game_over or not self.hole_card:
             self.dealer_cards_label.config(text=", ".join(self.dealer_hand.cards) if self.dealer_hand.cards else "[no cards]")
@@ -286,6 +299,51 @@ class BlackjackUI:
         # Splitting is not implemented yet.
         pass
 
+    def handle_odds(self):
+        if self.game_over:
+            return
+
+        self.odds_btn.config(state="disabled")
+        self.odds_label.config(text="Asking the server...")
+
+        player_cards = list(self.player_hand.cards)
+        unseen_cards = list(self.deck.deck)
+
+        if self.hole_card:
+            unseen_cards.append(self.dealer_hand.cards[0])
+
+        # Run the request on a background thread to prevent the GUI from freezing
+        worker = threading.Thread(target=self.odds_worker, args=(player_cards, unseen_cards), daemon=True)
+        worker.start()
+        self.root.after(100, self.check_odds_queue)
+
+    def odds_worker(self, player_cards, unseen_cards):
+        # Pass the server response to the main thread through the queue
+        reply = request_odds(player_cards, unseen_cards)
+        self.odds_queue.put((player_cards, reply))
+
+    def check_odds_queue(self):
+        # Check for a response every 100 ms without blocking the GUI
+        try:
+            player_cards, reply = self.odds_queue.get_nowait()
+        except queue.Empty:
+            self.root.after(100, self.check_odds_queue)
+            return
+
+        if self.game_over:
+            return
+
+        self.odds_btn.config(state="normal")
+
+        # Ignore outdated results if the player's hand has changed
+        if player_cards != self.player_hand.cards:
+            return
+
+        if reply.get("ok"):
+            one, two, three = reply["bust_chances"]
+            self.odds_label.config(text=f"Chance of busting if you hit: 1 card {one:.0%}  |  2 cards {two:.0%}  |  3 cards {three:.0%}")
+        else:
+            self.odds_label.config(text="Odds unavailable - is gameplay_server.py running?")
 
     def clear_message(self):
         self.status_label.config(text="")
