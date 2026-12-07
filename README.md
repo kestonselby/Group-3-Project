@@ -25,7 +25,38 @@ Note:  Be sure to [add all of the group members to as collaborators on this repo
 ## Running it
 
 ```
-python main.py
+Singleplayer: Start code with "python blackjack.py"
+In a second terminal, run "python history_server.py" to be able to view the leaderboard
+In a third terminal, run "python gameplay_server.py" to be able to view your own odds
+
+Enter number depending on choices:
+   1. Start the blackjack game
+   2. Access settings for gameplay
+      - Hole card 
+      - Soft hand
+      - Load save
+         - Enter save number to restore save when game is started
+   3. View recorded history
+   4. View hint for practice
+   5. Exit program
+
+Once the window opens, selecting "New Game" starts the singleplayer blackjack gameplay until the user closes the window.
+At any point during the game, "Shared Leaderboard" can be accessed to view the leaderboard (Requires history_server.py)
+"Show odds" can be clicked during the game and will display your chance of busting if you decide to hit. (Requires gameplay_server.py)
+"Save" appears when the user is in play, users are able to save their game and load it when blackjack.py is next run.
+
+
+Multiplayer:
+On first terminal, run server with "python gameplay_server.py"
+On second terminal, run "python history_server.py" to be able to view the leaderboard
+On third terminal, run "python blackjack.py" and proceed through to start the game.
+On fourth terminal, either run "python blackjack.py" or "python tui.py".
+
+The player who clicks "Multiplayer" is designated as host, and will wait for the second player to join.
+The second player can click the same button to connect to the host, and will have to wait for the host to click on "Start Game"
+
+Blackjack game proceeds as normal, Player 1 (Host) moves until their turn is over, and Player 2 can only act after.
+"Show odds" can be clicked during the game and will display your chance of busting if you decide to hit.
 ```
 
 ## Design
