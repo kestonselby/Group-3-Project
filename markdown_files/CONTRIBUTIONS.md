@@ -77,6 +77,6 @@ Worked example:
 | Student | Data structure | Algorithm strategy | Sockets | Concurrency |
 |---------|----------------|--------------------|---------|-------------|
 | Rayan   | ff7c98e        | abfd4be            | abfd4be | abfd4be     |
-| <name>  |                |                    |         |             |
+| Jerome  | f8e315e        | bc00b3c            | bc00b3c | f8e315e     |
 | <name>  |                |                    |         |             |
 | <name>  |                |                    |         |             |
