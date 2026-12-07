@@ -78,5 +78,5 @@ Worked example:
 |---------|----------------|--------------------|---------|-------------|
 | Rayan   | ff7c98e        | abfd4be            | abfd4be | abfd4be     |
 | Jerome  | f8e315e        | bc00b3c            | bc00b3c | f8e315e     |
-| <name>  |                |                    |         |             |
+| Keston  | ea1d079        | db0af3             | f49aee5 | 5927153     |
 | <name>  |                |                    |         |             |

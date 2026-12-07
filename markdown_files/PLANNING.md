@@ -154,3 +154,5 @@ Step 7. If the history file cannot be found, exception handling displays an appr
 Step 8. When --history is included in the command-line launch, the program checks the argument and calls display_game_history to display the saved records.
 
 Step 9. The Player Statistics menu option connects the user interface to the PlayerStats object, allowing statistics to be accessed through the main menu.
+
+

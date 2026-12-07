@@ -45,6 +45,30 @@ The algorithm calculates the chance of busting within 1-3 hits and uses memoizat
 
 Big-O - for n unseen, S subproblems, and R card ranks, time complexity is O(n + S * R). The probablity calculation uses O(S + R) extra space. Without memoization, time complexity is O(R^k) for k hits.
 
+### Algorithm Strategy and Big-O (Keston) 
+
+The leaderboard uses a greedy selection algorithm. On each iteration,
+the algorithm searches the remaining records for the highest player
+score, selects that record, and removes it from the remaining list.
+It repeats this process until the leaderboard reaches its requested
+size or there are no records left.
+
+If n is the number of stored records and k is the requested leaderboard
+size, the algorithm takes O(k*n) time because each selection may scan
+the remaining records. In the worst case, when all n records are
+selected, the time complexity is O(n^2). Its additional space complexity
+is O(n) because it uses a list copy of the stored records.
+
+### Running the Network Feature
+
+1. Open a terminal in the project folder.
+2. Start the server with `python history_server.py`.
+3. Start the Blackjack application in another terminal.
+4. Start a second Blackjack application in another terminal to test
+   multiple clients.
+5. Complete a game in either client and submit the result.
+6. Request the shared leaderboard from either client
+
 
 ## Required Files
 

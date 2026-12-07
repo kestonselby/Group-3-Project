@@ -160,5 +160,71 @@
                 "5 hearts"
             ]
         }
+    ],
+    "save42": [
+        "4 spades",
+        "Q diamonds",
+        "5 clubs",
+        "K diamonds",
+        "3 spades",
+        "3 diamonds",
+        "3 clubs",
+        "10 spades",
+        "10 hearts",
+        "5 hearts",
+        "9 spades",
+        "5 diamonds",
+        "7 diamonds",
+        "K spades",
+        "10 clubs",
+        "9 hearts",
+        "6 diamonds",
+        "Q spades",
+        "Q clubs",
+        "J clubs",
+        "4 clubs",
+        "A hearts",
+        "J spades",
+        "2 clubs",
+        "A clubs",
+        "J hearts",
+        "K hearts",
+        "6 spades",
+        "6 hearts",
+        "4 diamonds",
+        "4 hearts",
+        "7 hearts",
+        "10 diamonds",
+        "8 diamonds",
+        "A spades",
+        "9 diamonds",
+        "5 spades",
+        "9 clubs",
+        "A diamonds",
+        "J diamonds",
+        "2 diamonds",
+        "2 hearts",
+        "Q hearts",
+        "8 clubs",
+        "K clubs",
+        "8 spades",
+        "7 clubs"
+    ],
+    "save42_hands": [
+        {
+            "owner": "Player",
+            "cards": [
+                "3 hearts",
+                "8 hearts",
+                "7 spades"
+            ]
+        },
+        {
+            "owner": "Dealer",
+            "cards": [
+                "6 clubs",
+                "2 spades"
+            ]
+        }
     ]
 }
