@@ -11,6 +11,9 @@ import odds_network
 from odds_network import request_odds
 import odds_network
 
+from history_client import submit_game, get_leaderboard
+from tkinter import messagebox
+
 class BlackjackUI:
     def __init__(self, root, args):
 
@@ -29,6 +32,7 @@ class BlackjackUI:
         self.player_hand = Hand("Player", show_soft=args.show_soft)
         self.dealer_hand = Hand("Dealer", show_soft=args.show_soft)
         self.game_over = True
+        self.history_submitted = False
 
         self.hole_card = args.hole_card
         self.save_slot = getattr(args, 'load_save', None)
@@ -127,6 +131,17 @@ class BlackjackUI:
         self.mp_btn = tk.Button(self.button_frame, text="Multiplayer", command=self.start_multiplayer, width=12, font=("Arial", 12))
         self.mp_btn.grid(row=0, column=5, padx=10)
 
+         # Button to display the shared game history leaderboard
+        self.leaderboard_btn = tk.Button(
+           self.button_frame,
+           text="Shared Leaderboard",
+           command=self.show_network_leaderboard,
+           width=20,
+           font=("Arial", 12)
+        )
+        self.leaderboard_btn.grid(row=1, column=0, columnspan=6, pady=10)
+
+
 
     def update_hand_labels(self):
         self.player_cards_label.config(text=", ".join(self.player_hand.cards) if self.player_hand.cards else "[no cards]")
@@ -156,6 +171,17 @@ class BlackjackUI:
         self.hit_btn.config(state="disabled")
         self.stand_btn.config(state="disabled")
         self.deal_btn.grid()
+
+        # Submit the completed single-player game to shared history
+        if not self.multiplayer and not self.history_submitted:
+            player_score = self.player_hand.score()
+            dealer_score = self.dealer_hand.score()
+            result = message
+
+
+            self.save_network_game(player_score, dealer_score, result)
+            self.history_submitted = True
+
 
         self.save_btn.grid_remove() # prevent saving of done game
         
@@ -196,6 +222,7 @@ class BlackjackUI:
             self.dealer_hand.add_card(self.deck.dealCard())
 
         self.game_over = False
+        self.history_submitted = False
         self.hit_btn.config(state="normal")
         self.stand_btn.config(state="normal")
         self.update_hand_labels()
@@ -502,6 +529,33 @@ class BlackjackUI:
         if self.client:
             self.client.close()
         self.root.destroy()
+
+    def save_network_game(self, player_score, dealer_score, result):
+       """Send the completed game to the shared history server."""
+
+
+       response = submit_game(
+           player_name="Player",
+           player_score=player_score,
+           dealer_score=dealer_score,
+           result=result
+        )
+
+
+       if response.get("status") == "success":
+           print("Game submitted to shared history.")
+       else:
+           print(response.get("message", "Could not submit game history."))
+
+
+    def show_network_leaderboard(self):
+        """Request and display the shared leaderboard."""
+       
+       
+        response = get_leaderboard(10)
+
+
+
 
 # lets you run python tui.py directly for debugging purposes
 # intended starting point is blackjack.py
